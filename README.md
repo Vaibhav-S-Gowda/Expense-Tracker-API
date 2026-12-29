@@ -1,218 +1,68 @@
-# Expense Tracker API
+# Expense Tracker
 
-A lightweight, stateless REST API for tracking personal expenses. Built with Node.js and Express, it features JWT-based authentication, per-user data isolation, and Zod-powered request validation.
+A lightweight full-stack expense tracker with a Node.js/Express REST API and a React + TypeScript frontend. Features JWT authentication, Zod request validation, and per-user data isolation.
 
-## Table of Contents
+## System Design
 
-- [System Architecture](#system-architecture)
-- [Request Lifecycle](#request-lifecycle)
-- [Tech Stack](#tech-stack)
-- [Getting Started](#getting-started)
-- [Environment Variables](#environment-variables)
-- [Data Models](#data-models)
-- [Authentication Flow](#authentication-flow)
+![Expense Tracker System Architecture](./docs/architecture.svg)
 
-## System Architecture
-
-```mermaid
-graph TB
-    Client["Client<br/>(HTTP Consumer)"]
-
-    subgraph API ["Express Application"]
-        direction TB
-        MW_CORS["CORS Middleware"]
-        MW_JSON["JSON Body Parser"]
-        MW_LOG["Logger Middleware"]
-
-        subgraph Routes ["Route Layer"]
-            AUTH_R["/api/auth"]
-            EXP_R["/api/expenses"]
-        end
-
-        MW_AUTH["Auth Middleware<br/>(JWT Verification)"]
-
-        subgraph Handlers ["Route Handlers"]
-            H_REG["POST /register"]
-            H_LOG["POST /login"]
-            H_GET["GET /"]
-            H_POST["POST /"]
-            H_PUT["PUT /:id"]
-            H_DEL["DELETE /:id"]
-        end
-    end
-
-    subgraph Storage ["In-Memory Storage"]
-        USERS["Users Store<br/>[ ]"]
-        EXPENSES["Expenses Store<br/>[ ]"]
-    end
-
-    Client --> MW_CORS --> MW_JSON --> MW_LOG
-    MW_LOG --> AUTH_R
-    MW_LOG --> EXP_R
-
-    AUTH_R --> H_REG
-    AUTH_R --> H_LOG
-
-    EXP_R --> MW_AUTH --> H_GET
-    MW_AUTH --> H_POST
-    MW_AUTH --> H_PUT
-    MW_AUTH --> H_DEL
-
-    H_REG <--> USERS
-    H_LOG <--> USERS
-    H_GET <--> EXPENSES
-    H_POST <--> EXPENSES
-    H_PUT <--> EXPENSES
-    H_DEL <--> EXPENSES
-```
-
-## Request Lifecycle
-
-```mermaid
-sequenceDiagram
-    actor Client
-    participant Express
-    participant AuthMiddleware
-    participant RouteHandler
-    participant Store
-
-    Client->>Express: HTTP Request
-
-    alt Public Route (/api/auth)
-        Express->>RouteHandler: Forward directly
-        RouteHandler->>Store: Read / Write users[]
-        Store-->>RouteHandler: Result
-        RouteHandler-->>Client: 200/201/400 + JSON
-    else Protected Route (/api/expenses)
-        Express->>AuthMiddleware: Intercept request
-        AuthMiddleware->>AuthMiddleware: Verify Bearer token (JWT)
-        alt Token invalid or missing
-            AuthMiddleware-->>Client: 401 Unauthorized
-        else Token valid
-            AuthMiddleware->>RouteHandler: next() + req.user
-            RouteHandler->>Store: Filter by req.user.id
-            Store-->>RouteHandler: User-scoped data
-            RouteHandler-->>Client: 200/201/404 + JSON
-        end
-    end
-```
-
+All `/api/expenses` routes require a valid `Authorization: Bearer <token>` header verified by JWT middleware. Users and expenses are stored in memory and scoped by `req.user.id`, so data resets when the server restarts.
 
 ## Tech Stack
 
-### Backend
-| Layer | Technology | Purpose |
-|---|---|---|
-| Runtime | Node.js | JavaScript server runtime |
-| Framework | Express v5 | HTTP routing and middleware |
-| Validation | Zod | Schema-based request validation |
-| Authentication | jsonwebtoken | JWT signing and verification |
-| Password Hashing | bcryptjs | Secure password hashing (salt rounds: 10) |
-| Environment | dotenv | `.env` file loading |
-| Dev Server | nodemon | Auto-restart on file changes |
+| Layer | Technologies |
+| --- | --- |
+| Backend | Node.js, Express 5, Zod, jsonwebtoken, bcryptjs, dotenv |
+| Frontend | React 19, TypeScript, Vite, Vanilla CSS (Wine Red & Sand theme) |
 
-### Frontend
-| Layer | Technology | Purpose |
-|---|---|---|
-| Library | React 19 | Component-based UI library |
-| Language | TypeScript | Static type checking |
-| Tooling | Vite | Fast development server and build tool |
-| Styling | Vanilla CSS | Custom, responsive Wine Red and Sand design system |
+## Structure
 
-## Getting Started
+```text
+Expense-Tracker-API/
+├── backend/    # Express REST API, auth & logger middleware, route handlers
+├── frontend/   # React + TypeScript UI (AuthPage, DashboardPage, hooks, API client)
+└── docs/       # Animated system architecture diagram
+```
 
-**Prerequisites:** Node.js v18+
+## Quick Start
 
-### Setup & Run Backend
+Requires Node.js 18+.
+
+**Backend**
 
 ```bash
-# Navigate to backend directory
 cd backend
-
-# Install backend dependencies
 npm install
-
-# Set up environment variables
-cp .env.example .env   # then fill in your values
-
-# Start development server
+# Create .env with PORT=3000 and JWT_SECRET=your_secret
 npm run dev
 ```
 
-The backend server will run on `http://localhost:3000` by default.
-
-### Setup & Run Frontend
-
-In a new terminal window:
+**Frontend**
 
 ```bash
-# Navigate to frontend directory
 cd frontend
-
-# Install frontend dependencies
 npm install
-
-# Start development server
+# Create .env with VITE_API_URL=http://localhost:3000
 npm run dev
 ```
 
-The frontend server will run on `http://localhost:5173` (or the next available port) by default. Use this URL to access the UI in your browser.
+Backend runs on `http://localhost:3000` and frontend on `http://localhost:5173`.
+
+## API Endpoints
+
+| Method | Route | Auth | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/register` | No | Register a user and return a 7-day JWT |
+| `POST` | `/api/auth/login` | No | Authenticate and return a JWT |
+| `GET` | `/api/expenses` | Yes | List the authenticated user's expenses |
+| `POST` | `/api/expenses` | Yes | Create an expense (`amount`, `category`, `description?`, `date?`) |
+| `PUT` | `/api/expenses/:id` | Yes | Update an expense owned by the user |
+| `DELETE` | `/api/expenses/:id` | Yes | Delete an expense owned by the user |
 
 ## Environment Variables
 
-| Variable | Required | Description |
-|---|---|---|
-| `PORT` | No | Server port (default: `3000`) |
-| `JWT_SECRET` | Yes | Secret key used to sign and verify JWT tokens |
-
-```env
-PORT=3000
-JWT_SECRET=your_strong_secret_here
-```
-
-> Note: Data is stored in memory. All users and expenses are reset on every server restart. This is intentional for a stateless prototype — swap the in-memory arrays for a database to make data persistent.
-
-
-## Data Models
-
-### User
-
-```typescript
-{
-  id: string;          // Timestamp-based unique ID
-  email: string;       // Unique user email
-  password: string;    // bcrypt hash (never returned in responses)
-}
-```
-
-### Expense
-
-```typescript
-{
-  id: string;          // Timestamp-based unique ID
-  userId: string;      // Reference to the owning user
-  amount: number;      // Positive number
-  category: string;    // Expense category label
-  description: string; // Optional note
-  date: string;        // ISO date string (YYYY-MM-DD)
-}
-```
-
-## Authentication Flow
-
-```mermaid
-flowchart LR
-    A["POST /register or /login"] --> B["Zod Validation"]
-    B -- Invalid --> C["400 Bad Request"]
-    B -- Valid --> D["bcrypt.hash / bcrypt.compare"]
-    D -- Mismatch --> E["401 Unauthorized"]
-    D -- Match --> F["jwt.sign()"]
-    F --> G["Return { token, user }"]
-
-    G --> H["Client stores token"]
-    H --> I["Protected Request<br/>Authorization: Bearer token"]
-    I --> J["jwt.verify()"]
-    J -- Invalid/Expired --> K["401 Unauthorized"]
-    J -- Valid --> L["req.user = decoded payload"]
-    L --> M["Route Handler executes"]
-```
+| Scope | Variable | Required | Description |
+| --- | --- | --- | --- |
+| Backend | `PORT` | No | Server port (default `3000`) |
+| Backend | `JWT_SECRET` | Yes | Secret for signing and verifying JWTs |
+| Frontend | `VITE_API_URL` | Yes | Base URL of the backend API |
