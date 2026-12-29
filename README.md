@@ -15,14 +15,6 @@ All `/api/expenses` routes require a valid `Authorization: Bearer <token>` heade
 | Backend | Node.js, Express 5, Zod, jsonwebtoken, bcryptjs, dotenv |
 | Frontend | React 19, TypeScript, Vite, Vanilla CSS (Wine Red & Sand theme) |
 
-## Structure
-
-```text
-Expense-Tracker-API/
-├── backend/    # Express REST API, auth & logger middleware, route handlers
-├── frontend/   # React + TypeScript UI (AuthPage, DashboardPage, hooks, API client)
-└── docs/       # Animated system architecture diagram
-```
 
 ## Quick Start
 
@@ -47,17 +39,6 @@ npm run dev
 ```
 
 Backend runs on `http://localhost:3000` and frontend on `http://localhost:5173`.
-
-## API Endpoints
-
-| Method | Route | Auth | Description |
-| --- | --- | --- | --- |
-| `POST` | `/api/auth/register` | No | Register a user and return a 7-day JWT |
-| `POST` | `/api/auth/login` | No | Authenticate and return a JWT |
-| `GET` | `/api/expenses` | Yes | List the authenticated user's expenses |
-| `POST` | `/api/expenses` | Yes | Create an expense (`amount`, `category`, `description?`, `date?`) |
-| `PUT` | `/api/expenses/:id` | Yes | Update an expense owned by the user |
-| `DELETE` | `/api/expenses/:id` | Yes | Delete an expense owned by the user |
 
 ## Environment Variables
 
